@@ -144,7 +144,21 @@
       "chegada": "19:15 (+1d)",
       "preco": 5200,
       "bagagens": 2,
-      "avaliacao": 4.9
+      "avaliacao": 4.9,
+      "quantidade_escalas": 1,
+      "cidade_conexao": "Doha",
+      "conexoes": [
+        {
+          "cidade": "Doha",
+          "aeroporto": "DOH",
+          "duracao_minutos": 120
+        }
+      ],
+      "duracao_minutos": 1125,
+      "peso_bagagem_kg": 23,
+      "bagagem_mao_inclusa": true,
+      "aeroporto_partida": "GRU",
+      "aeroporto_chegada": "KTM"
     },
     {
       "id": "emirates",
@@ -156,7 +170,21 @@
       "chegada": "08:40 (+1d)",
       "preco": 4950,
       "bagagens": 2,
-      "avaliacao": 4.8
+      "avaliacao": 4.8,
+      "quantidade_escalas": 1,
+      "cidade_conexao": "Dubai",
+      "conexoes": [
+        {
+          "cidade": "Dubai",
+          "aeroporto": "DXB",
+          "duracao_minutos": 210
+        }
+      ],
+      "duracao_minutos": 1215,
+      "peso_bagagem_kg": 23,
+      "bagagem_mao_inclusa": true,
+      "aeroporto_partida": "GRU",
+      "aeroporto_chegada": "KTM"
     },
     {
       "id": "turkish",
@@ -168,7 +196,21 @@
       "chegada": "06:15 (+1d)",
       "preco": 4600,
       "bagagens": 1,
-      "avaliacao": 4.5
+      "avaliacao": 4.5,
+      "quantidade_escalas": 1,
+      "cidade_conexao": "Istambul",
+      "conexoes": [
+        {
+          "cidade": "Istambul",
+          "aeroporto": "IST",
+          "duracao_minutos": 300
+        }
+      ],
+      "duracao_minutos": 1355,
+      "peso_bagagem_kg": 23,
+      "bagagem_mao_inclusa": true,
+      "aeroporto_partida": "GRU",
+      "aeroporto_chegada": "KTM"
     }
   ],
   "hoteis": [
@@ -176,19 +218,39 @@
       "id": "himalayan",
       "nome": "Himalayan Boutique Hotel",
       "avaliacao": 4.9,
-      "valor_diaria": 280
+      "valor_diaria": 280,
+      "tipo_quarto": "Quarto Duplo Deluxe",
+      "comodidades": [
+        "Café da manhã incluso",
+        "Wi-Fi grátis",
+        "Vista para as montanhas"
+      ],
+      "descricao": "Hospedagem ilustrativa em Kathmandu."
     },
     {
       "id": "eco",
       "nome": "Kathmandu Eco Resort",
       "avaliacao": 4.7,
-      "valor_diaria": 190
+      "valor_diaria": 190,
+      "tipo_quarto": "Quarto padrão",
+      "comodidades": [
+        "Wi-Fi grátis",
+        "Café da manhã incluso"
+      ],
+      "descricao": "Hospedagem ilustrativa em Kathmandu."
     },
     {
       "id": "yak",
       "nome": "Yak & Yeti Heritage Resort",
       "avaliacao": 5,
-      "valor_diaria": 450
+      "valor_diaria": 450,
+      "tipo_quarto": "Quarto premium",
+      "comodidades": [
+        "Wi-Fi grátis",
+        "Café da manhã incluso",
+        "Restaurante"
+      ],
+      "descricao": "Hospedagem ilustrativa em Kathmandu."
     }
   ],
   "passeios": [
@@ -212,38 +274,6 @@
       "duracao": "2 dias / 1 noite",
       "descricao": "Aventura na selva com hospedagem eco-lodge.",
       "preco": 580
-    }
-  ],
-  "lista_bagagem": [
-    {
-      "id": "0",
-      "descricao": "Passaporte e documentos",
-      "concluido": false
-    },
-    {
-      "id": "1",
-      "descricao": "Passagens e vouchers",
-      "concluido": false
-    },
-    {
-      "id": "2",
-      "descricao": "Roupas adequadas ao clima",
-      "concluido": false
-    },
-    {
-      "id": "3",
-      "descricao": "Carregador e adaptador",
-      "concluido": false
-    },
-    {
-      "id": "4",
-      "descricao": "Itens de higiene",
-      "concluido": false
-    },
-    {
-      "id": "5",
-      "descricao": "Medicamentos pessoais",
-      "concluido": false
     }
   ]
 }

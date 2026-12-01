@@ -1,148 +1,177 @@
+"""Rotas compatíveis com o frontend React, preservando a API comercial em inglês."""
 from fastapi import APIRouter, Depends, Query
-
-from app.api.dependencies.authentication import get_current_user
-from app.modules.users.dependencies import get_user_service
-from app.modules.users.models import UserModel
-from app.modules.users.schemas import UserProfileUpdateRequest
-from app.modules.users.service import UserService
-from .catalogo import catalogo, obter_destino, ofertas
-from .dependencies import get_planejamento_service
-from .schemas import (
-    AdicionarDespesa, AdicionarItem, AtualizarOrcamento, AtualizarPerfil, AtualizarViagem,
-    Catalogo, ConfirmarReserva, DadosFinanceiros, Destino, DetalhesReserva, Estilo,
-    Hotel, ItemBagagem, Ofertas, Passeio, Perfil, SalvarPassageiros, SelecionarHotel,
-    SelecionarPagamento, SelecionarVoo, Voo,
-)
-from .service import PlanejamentoService
-from typing import Annotated
+from sqlalchemy.orm import Session
+from app.database.connection_sync import get_db
+from app.modules.planejamento import schemas as s
+from app.modules.planejamento.catalogo import catalogo, destino_por_id, ofertas
+from app.modules.planejamento.dependencies import get_planejamento_service
+from app.modules.planejamento.service import PlanejamentoService
 
 router = APIRouter(tags=['Planejamento de viagem'])
-Servico = Annotated[PlanejamentoService, Depends(get_planejamento_service)]
-Usuario = Annotated[UserModel, Depends(get_current_user)]
 
 
-@router.get('/catalogo', response_model=Catalogo, summary='Catálogo de demonstração (ofertas base do Nepal)')
-def consultar_catalogo():
-    return catalogo()
+@router.get('/catalogo', response_model=s.Catalogo)
+def consultar_catalogo(db: Session = Depends(get_db)):
+    return catalogo(db)
 
 
-@router.get('/destinos', response_model=list[Destino], summary='Listar destinos da demonstração')
-def listar_destinos(estilo: Estilo | None = None, busca: str | None = Query(None, max_length=100)):
-    return [d for d in catalogo().destinos if (estilo is None or d.estilo == estilo) and
-            (not busca or busca.casefold() in f'{d.cidade} {d.pais} {d.aeroporto}'.casefold())]
+@router.get('/destinos', response_model=list[s.Destino])
+def listar_destinos(estilo: s.Estilo | None = None, busca: str | None = Query(None, max_length=100), db: Session = Depends(get_db)):
+    termo = (busca or '').strip().casefold()
+    return [d for d in catalogo(db).destinos if (estilo is None or d.estilo == estilo)
+            and termo in f'{d.cidade} {d.pais} {d.descricao}'.casefold()]
 
 
-@router.get('/destinos/{destino_id}', response_model=Destino)
-def consultar_destino(destino_id: str):
-    return obter_destino(destino_id)
+@router.get('/destinos/{destino_id}', response_model=s.Destino)
+def consultar_destino(destino_id: str, db: Session = Depends(get_db)):
+    return destino_por_id(destino_id, db)
 
 
-@router.get('/destinos/{destino_id}/ofertas', response_model=Ofertas)
-def consultar_ofertas(destino_id: str):
-    return ofertas(destino_id)
+@router.get('/destinos/{destino_id}/ofertas', response_model=s.Ofertas)
+def consultar_ofertas(destino_id: str, db: Session = Depends(get_db)):
+    return ofertas(destino_id, db)
 
 
-@router.get('/destinos/{destino_id}/voos', response_model=list[Voo])
-def listar_voos(destino_id: str):
-    return ofertas(destino_id).voos
+@router.get('/destinos/{destino_id}/voos', response_model=list[s.Voo])
+def listar_voos(destino_id: str, db: Session = Depends(get_db)):
+    return ofertas(destino_id, db).voos
 
 
-@router.get('/destinos/{destino_id}/hoteis', response_model=list[Hotel])
-def listar_hoteis(destino_id: str):
-    return ofertas(destino_id).hoteis
+@router.get('/destinos/{destino_id}/hoteis', response_model=list[s.Hotel])
+def listar_hoteis(destino_id: str, db: Session = Depends(get_db)):
+    return ofertas(destino_id, db).hoteis
 
 
-@router.get('/destinos/{destino_id}/passeios', response_model=list[Passeio])
-def listar_passeios(destino_id: str):
-    return ofertas(destino_id).passeios
+@router.get('/destinos/{destino_id}/passeios', response_model=list[s.Passeio])
+def listar_passeios(destino_id: str, db: Session = Depends(get_db)):
+    return ofertas(destino_id, db).passeios
 
 
-@router.get('/reserva', response_model=DetalhesReserva)
-def consultar_reserva(servico: Servico):
-    return servico.obter_reserva()
+@router.get('/reserva', response_model=s.DetalhesReserva)
+def consultar_reserva(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.obter()
 
 
-@router.patch('/reserva/viagem', response_model=DetalhesReserva)
-def atualizar_viagem(dados: AtualizarViagem, servico: Servico):
-    return servico.atualizar_viagem(dados)
+@router.post('/reserva/nova', response_model=s.DetalhesReserva)
+def iniciar_reserva(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.iniciar()
 
 
-@router.put('/reserva/voo', response_model=DetalhesReserva)
-def selecionar_voo(dados: SelecionarVoo, servico: Servico):
-    return servico.selecionar_voo(dados.voo_id)
+@router.patch('/reserva/viagem', response_model=s.DetalhesReserva)
+def atualizar_viagem(dados: s.AtualizarViagem, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.atualizar_viagem(dados)
 
 
-@router.put('/reserva/hotel', response_model=DetalhesReserva)
-def selecionar_hotel(dados: SelecionarHotel, servico: Servico):
-    return servico.selecionar_hotel(dados.hotel_id)
+@router.put('/reserva/voo', response_model=s.DetalhesReserva)
+def selecionar_voo(dados: s.SelecionarVoo, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.selecionar('voo_id', dados.voo_id)
 
 
-@router.post('/reserva/passeios/{passeio_id}/alternar', response_model=DetalhesReserva)
-def alternar_passeio(passeio_id: str, servico: Servico):
-    return servico.alternar_passeio(passeio_id)
+@router.put('/reserva/hotel', response_model=s.DetalhesReserva)
+def selecionar_hotel(dados: s.SelecionarHotel, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.selecionar('hotel_id', dados.hotel_id)
 
 
-@router.put('/reserva/passageiros', response_model=DetalhesReserva)
-def salvar_passageiros(dados: SalvarPassageiros, servico: Servico):
-    return servico.salvar_passageiros(dados.passageiros)
+@router.post('/reserva/passeios/{passeio_id}/alternar', response_model=s.DetalhesReserva)
+def alternar_passeio(passeio_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.alternar_passeio(passeio_id)
 
 
-@router.put('/reserva/pagamento', response_model=DetalhesReserva)
-def selecionar_pagamento(dados: SelecionarPagamento, servico: Servico):
-    return servico.selecionar_pagamento(dados.metodo_pagamento)
+@router.put('/reserva/passageiros', response_model=s.DetalhesReserva)
+def salvar_passageiros(dados: s.SalvarPassageiros, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.salvar_passageiros(dados)
 
 
-@router.post('/reserva/confirmar', response_model=DetalhesReserva)
-def confirmar_reserva(dados: ConfirmarReserva, servico: Servico):
-    return servico.confirmar(dados.aceitou_simulacao)
+@router.put('/reserva/pagamento', response_model=s.DetalhesReserva)
+def selecionar_pagamento(dados: s.SelecionarPagamento, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.selecionar_pagamento(dados)
 
 
-@router.get('/financeiro', response_model=DadosFinanceiros)
-def consultar_financeiro(servico: Servico):
-    return servico.obter_financeiro()
+@router.post('/reserva/confirmar', response_model=s.DetalhesReserva)
+def confirmar_reserva(dados: s.ConfirmarReserva, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.confirmar(dados)
 
 
-@router.patch('/financeiro/orcamento', response_model=DadosFinanceiros)
-def atualizar_orcamento(dados: AtualizarOrcamento, servico: Servico):
-    return servico.atualizar_orcamento(dados.orcamento)
+@router.get('/reserva/roteiro', response_model=s.Roteiro)
+def consultar_roteiro(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.roteiro()
 
 
-@router.post('/financeiro/despesas', response_model=DadosFinanceiros, status_code=201)
-def adicionar_despesa(dados: AdicionarDespesa, servico: Servico):
-    return servico.adicionar_despesa(dados.descricao, dados.valor)
+@router.get('/financeiro', response_model=s.DadosFinanceiros)
+def consultar_financeiro(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.financeiro()
 
 
-@router.delete('/financeiro/despesas/{despesa_id}', response_model=DadosFinanceiros)
-def remover_despesa(despesa_id: str, servico: Servico):
-    return servico.remover_despesa(despesa_id)
+@router.patch('/financeiro/orcamento', response_model=s.DadosFinanceiros)
+def atualizar_orcamento(dados: s.AtualizarOrcamento, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.atualizar_orcamento(dados)
 
 
-@router.get('/lista-bagagem', response_model=list[ItemBagagem])
-def consultar_bagagem(servico: Servico):
-    return servico.obter_bagagem()
+@router.post('/financeiro/despesas', response_model=s.DadosFinanceiros, status_code=201)
+def adicionar_despesa(dados: s.AdicionarDespesa, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.adicionar_despesa(dados)
 
 
-@router.post('/lista-bagagem', response_model=list[ItemBagagem], status_code=201)
-def adicionar_item(dados: AdicionarItem, servico: Servico):
-    return servico.adicionar_item(dados.descricao)
+@router.delete('/financeiro/despesas/{despesa_id}', response_model=s.DadosFinanceiros)
+def remover_despesa(despesa_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.remover_despesa(despesa_id)
 
 
-@router.post('/lista-bagagem/{item_id}/alternar', response_model=list[ItemBagagem])
-def alternar_item(item_id: str, servico: Servico):
-    return servico.alternar_item(item_id)
+@router.get('/lista-bagagem', response_model=list[s.ItemBagagem])
+def consultar_bagagem(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.bagagem()
 
 
-def perfil(usuario: UserModel) -> Perfil:
-    return Perfil(nome=usuario.name, email=usuario.email, telefone=usuario.phone or '')
+@router.post('/lista-bagagem', response_model=list[s.ItemBagagem], status_code=201)
+def adicionar_item(dados: s.AdicionarItem, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.adicionar_item(dados)
 
 
-@router.get('/perfil', response_model=Perfil)
-def consultar_perfil(usuario: Usuario):
-    return perfil(usuario)
+@router.post('/lista-bagagem/{item_id}/alternar', response_model=list[s.ItemBagagem])
+def alternar_item(item_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.alternar_item(item_id)
 
 
-@router.patch('/perfil', response_model=Perfil)
-def atualizar_perfil(dados: AtualizarPerfil, usuario: Usuario, servico: UserService = Depends(get_user_service)):
-    mapa = {'nome': 'name', 'email': 'email', 'telefone': 'phone'}
-    alteracoes = {mapa[k]: v for k, v in dados.model_dump(exclude_unset=True).items()}
-    return perfil(servico.update_own_profile(user_id=usuario.id, data=UserProfileUpdateRequest(**alteracoes)))
+@router.get('/reservas', response_model=list[s.ResumoReserva])
+def listar_reservas(service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.listar_reservas()
+
+
+@router.get('/reservas/{codigo}', response_model=s.DetalhesReserva)
+def consultar_reserva_especifica(codigo: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.obter_reserva(codigo)
+
+
+@router.get('/reservas/{codigo}/financeiro', response_model=s.DadosFinanceiros)
+def financeiro_reserva(codigo: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.financeiro(codigo=codigo)
+
+
+@router.patch('/reservas/{codigo}/financeiro/orcamento', response_model=s.DadosFinanceiros)
+def orcamento_reserva(codigo: str, dados: s.AtualizarOrcamento, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.atualizar_orcamento(dados, codigo=codigo)
+
+
+@router.post('/reservas/{codigo}/financeiro/despesas', response_model=s.DadosFinanceiros)
+def despesa_reserva(codigo: str, dados: s.AdicionarDespesa, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.adicionar_despesa(dados, codigo=codigo)
+
+
+@router.delete('/reservas/{codigo}/financeiro/despesas/{despesa_id}', response_model=s.DadosFinanceiros)
+def remover_despesa_reserva(codigo: str, despesa_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.remover_despesa(despesa_id, codigo=codigo)
+
+
+@router.get('/reservas/{codigo}/lista-bagagem', response_model=list[s.ItemBagagem])
+def bagagem_reserva(codigo: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.bagagem(codigo=codigo)
+
+
+@router.post('/reservas/{codigo}/lista-bagagem', response_model=list[s.ItemBagagem])
+def adicionar_item_reserva(codigo: str, dados: s.AdicionarItem, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.adicionar_item(dados, codigo=codigo)
+
+
+@router.post('/reservas/{codigo}/lista-bagagem/{item_id}/alternar', response_model=list[s.ItemBagagem])
+def alternar_item_reserva(codigo: str, item_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
+    return service.alternar_item(item_id, codigo=codigo)

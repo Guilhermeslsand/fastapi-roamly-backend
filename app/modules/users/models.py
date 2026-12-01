@@ -19,8 +19,8 @@ class UserModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False)
-    phone: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
     cpf: Mapped[str] = mapped_column(String(11), nullable=False, unique=True)
+    phone: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
         SAEnum(

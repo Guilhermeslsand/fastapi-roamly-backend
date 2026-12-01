@@ -7,14 +7,14 @@ from app.modules.destinations.models import DestinationModel
 from app.modules.packages.models import TravelPackageModel
 from app.modules.purchases.models import PaymentModel, PurchaseModel
 from app.modules.users.models import UserModel
-
-from app.modules.planejamento.models import PlanejamentoModel
+from app.modules.planejamento.models import PlanejamentoModel, OfertaCatalogoModel
 
 __all__ = [
-    "PlanejamentoModel",
     "UserModel",
     "DestinationModel",
     "TravelPackageModel",
     "PurchaseModel",
     "PaymentModel",
+    "PlanejamentoModel",
+    "OfertaCatalogoModel",
 ]

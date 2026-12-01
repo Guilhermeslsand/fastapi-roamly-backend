@@ -1,35 +1,39 @@
-from datetime import date
-from typing import Annotated, Literal
+"""Contratos em português do planejamento demonstrativo do Roamly."""
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, FiniteFloat, field_validator
 
 Estilo = Literal['praia', 'neve', 'urbano', 'aventura']
 Motivo = Literal['lazer', 'negocios']
-MetodoPagamento = Literal['cartao', 'pix', 'boleto']
-Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Identificador = Annotated[str, StringConstraints(min_length=1, max_length=100)]
-Dinheiro = Annotated[float, Field(ge=0, le=100_000_000, allow_inf_nan=False)]
-ValorPositivo = Annotated[float, Field(gt=0, le=100_000_000, allow_inf_nan=False)]
-Quantidade = Annotated[int, Field(ge=1, le=6, strict=True)]
+Metodo = Literal['cartao', 'pix', 'boleto']
+Dinheiro = FiniteFloat
 
 
-class Schema(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+class Entrada(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
 
 
-class Destino(Schema):
+class Destino(BaseModel):
     id: str
     cidade: str
     pais: str
     aeroporto: str
     imagem: str
-    preco: Dinheiro
+    preco: Dinheiro = Field(ge=0, le=100_000_000)
     descricao: str
     estilo: Estilo
     compatibilidade: int = Field(ge=0, le=100)
 
 
-class Voo(Schema):
+class Conexao(BaseModel):
+    cidade: str
+    aeroporto: str | None = None
+    duracao_minutos: int | None = Field(default=None, ge=0)
+
+
+class Voo(BaseModel):
     id: str
     companhia_aerea: str
     codigo: str
@@ -37,118 +41,121 @@ class Voo(Schema):
     duracao: str
     partida: str
     chegada: str
-    preco: Dinheiro
+    preco: Dinheiro = Field(ge=0, le=100_000_000)
     bagagens: int = Field(ge=0)
     avaliacao: float = Field(ge=0, le=5)
+    quantidade_escalas: int | None = Field(default=None, ge=0)
+    cidade_conexao: str | None = None
+    conexoes: list[Conexao] = Field(default_factory=list)
+    duracao_minutos: int | None = Field(default=None, ge=0)
+    peso_bagagem_kg: int | None = Field(default=None, ge=0)
+    bagagem_mao_inclusa: bool | None = None
+    aeroporto_partida: str | None = None
+    aeroporto_chegada: str | None = None
 
 
-class Hotel(Schema):
+class Hotel(BaseModel):
     id: str
     nome: str
     avaliacao: float = Field(ge=0, le=5)
-    valor_diaria: Dinheiro
+    valor_diaria: Dinheiro = Field(ge=0, le=100_000_000)
+    descricao: str | None = None
+    imagem: str | None = None
+    tipo_quarto: str | None = None
+    comodidades: list[str] = Field(default_factory=list)
 
 
-class Passeio(Schema):
+class Passeio(BaseModel):
     id: str
     titulo: str
     duracao: str
     descricao: str
-    preco: Dinheiro
+    preco: Dinheiro = Field(ge=0, le=100_000_000)
 
 
-class Viagem(Schema):
-    origem: Texto
-    destino_id: Identificador
-    data_ida: date
-    data_volta: date
-    quantidade_passageiros: Quantidade
-    motivo: Motivo
-    estilo: Estilo
-
-    @model_validator(mode='after')
-    def validar_datas(self):
-        if self.data_volta < self.data_ida:
-            raise ValueError('A data de volta não pode ser anterior à ida.')
-        return self
-
-
-class AtualizarViagem(Schema):
-    origem: Texto | None = None
-    destino_id: Identificador | None = None
-    data_ida: date | None = None
-    data_volta: date | None = None
-    quantidade_passageiros: Quantidade | None = None
-    motivo: Motivo | None = None
-    estilo: Estilo | None = None
-
-    @model_validator(mode='after')
-    def nao_aceitar_nulos(self):
-        if any(getattr(self, k) is None for k in self.model_fields_set):
-            raise ValueError('Campos enviados não podem ser nulos.')
-        return self
-
-
-class Passageiro(Schema):
-    nome: Texto
-    passaporte: Texto
-    data_nascimento: date
-    email: EmailStr | Literal[''] = ''
-
-    @field_validator('data_nascimento')
-    @classmethod
-    def validar_nascimento(cls, valor):
-        if valor > date.today():
-            raise ValueError('Data de nascimento não pode ser futura.')
-        return valor
-
-
-class SalvarPassageiros(Schema):
-    passageiros: list[Passageiro] = Field(min_length=1, max_length=6)
-
-
-class SelecionarVoo(Schema):
-    voo_id: Identificador
-
-
-class SelecionarHotel(Schema):
-    hotel_id: Identificador
-
-
-class SelecionarPagamento(Schema):
-    metodo_pagamento: MetodoPagamento
-
-
-class ConfirmarReserva(Schema):
-    aceitou_simulacao: bool = Field(strict=True)
-
-
-class RascunhoReserva(Schema):
-    viagem: Viagem
-    voo_id: str
-    hotel_id: str
-    passeio_ids: list[str]
-    passageiros: list[Passageiro] = Field(default_factory=list, max_length=6)
-    metodo_pagamento: MetodoPagamento = 'cartao'
-    confirmada: bool = False
-    codigo_reserva: str | None = None
-
-
-class Ofertas(Schema):
+class Ofertas(BaseModel):
     voos: list[Voo]
     hoteis: list[Hotel]
     passeios: list[Passeio]
+    demonstracao: Literal[True] = True
 
 
 class Catalogo(Ofertas):
     destinos: list[Destino]
 
 
-class Custos(Schema):
+class Viagem(Entrada):
+    origem: str = Field(min_length=1, max_length=200)
+    destino_id: str = Field(min_length=1, max_length=100)
+    data_ida: date
+    data_volta: date
+    quantidade_passageiros: int = Field(ge=1, le=6)
+    motivo: Motivo
+    estilo: Estilo
+
+
+class AtualizarViagem(Entrada):
+    origem: str | None = Field(default=None, min_length=1, max_length=200)
+    destino_id: str | None = Field(default=None, min_length=1, max_length=100)
+    data_ida: date | None = None
+    data_volta: date | None = None
+    quantidade_passageiros: int | None = Field(default=None, ge=1, le=6)
+    motivo: Motivo | None = None
+    estilo: Estilo | None = None
+
+
+class Passageiro(Entrada):
+    nome: str = Field(min_length=1, max_length=200)
+    passaporte: str = Field(min_length=1, max_length=200)
+    data_nascimento: date
+    email: EmailStr | Literal[''] = ''
+
+    @field_validator('data_nascimento')
+    @classmethod
+    def validar_nascimento(cls, valor: date) -> date:
+        if valor > date.today() or valor.year < 1900:
+            raise ValueError('Data de nascimento inválida.')
+        return valor
+
+
+class SelecionarVoo(Entrada):
+    voo_id: str = Field(min_length=1, max_length=100)
+
+
+class SelecionarHotel(Entrada):
+    hotel_id: str = Field(min_length=1, max_length=100)
+
+
+class SalvarPassageiros(Entrada):
+    passageiros: list[Passageiro] = Field(min_length=1, max_length=6)
+
+
+class SelecionarPagamento(Entrada):
+    metodo_pagamento: Metodo
+    quantidade_parcelas: int | None = Field(default=None, ge=1, le=10)
+
+
+class ConfirmarReserva(Entrada):
+    aceitou_simulacao: bool
+    valor_esperado: Dinheiro | None = Field(default=None, ge=0, le=100_000_000)
+
+
+class Custos(BaseModel):
     voos: Dinheiro
     hotel: Dinheiro
     passeios: Dinheiro
     taxas: Dinheiro
+
+
+class CondicaoPagamento(BaseModel):
+    metodo_pagamento: Metodo
+    quantidade_parcelas: int
+    subtotal: Dinheiro
+    desconto: Dinheiro
+    juros: Dinheiro
+    valor_a_pagar: Dinheiro
+    valor_parcela: Dinheiro
+    valor_ultima_parcela: Dinheiro
 
 
 class DetalhesReserva(Catalogo):
@@ -158,43 +165,57 @@ class DetalhesReserva(Catalogo):
     hotel: Hotel
     passeios_selecionados: list[Passeio]
     passageiros: list[Passageiro]
-    metodo_pagamento: MetodoPagamento
+    metodo_pagamento: Metodo
     confirmada: bool
     codigo_reserva: str | None
     noites: int
     custos: Custos
     total: Dinheiro
     valor_a_pagar: Dinheiro
+    quantidade_parcelas: int
+    pagamento: CondicaoPagamento
+    condicoes_pagamento: list[CondicaoPagamento]
 
 
-class AtualizarOrcamento(Schema):
-    orcamento: float = Field(ge=1, le=100_000_000, allow_inf_nan=False)
+class AtividadeRoteiro(BaseModel):
+    tipo: Literal['voo', 'hotel', 'passeio']
+    titulo: str
+    descricao: str
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    horario_inicio: str | None = None
+    horario_fim: str | None = None
 
 
-class AdicionarDespesa(Schema):
-    descricao: Texto
-    valor: ValorPositivo
+class Roteiro(BaseModel):
+    destino: Destino
+    viagem: Viagem
+    confirmada: bool
+    codigo_reserva: str | None
+    atividades: list[AtividadeRoteiro]
+    demonstracao: Literal[True] = True
 
-    @field_validator('valor')
-    @classmethod
-    def validar_centavos(cls, valor):
-        from decimal import Decimal
-        if Decimal(str(valor)).as_tuple().exponent < -2:
-            raise ValueError('Informe até duas casas decimais.')
-        return valor
+
+class AtualizarOrcamento(Entrada):
+    orcamento: Dinheiro = Field(ge=1, le=100_000_000)
+
+
+class AdicionarDespesa(Entrada):
+    descricao: str = Field(min_length=1, max_length=200)
+    valor: Dinheiro = Field(gt=0, le=100_000_000)
 
 
 class Despesa(AdicionarDespesa):
     id: str
 
 
-class DadosFinanceiros(Schema):
-    orcamento: float = Field(ge=1, le=100_000_000, allow_inf_nan=False)
+class DadosFinanceiros(BaseModel):
+    orcamento: Dinheiro = Field(ge=1, le=100_000_000)
     despesas: list[Despesa] = Field(default_factory=list)
 
 
-class AdicionarItem(Schema):
-    descricao: Texto
+class AdicionarItem(Entrada):
+    descricao: str = Field(min_length=1, max_length=200)
 
 
 class ItemBagagem(AdicionarItem):
@@ -202,19 +223,63 @@ class ItemBagagem(AdicionarItem):
     concluido: bool = False
 
 
-class Perfil(Schema):
+class Perfil(BaseModel):
     nome: str
     email: EmailStr
     telefone: str
 
 
-class AtualizarPerfil(Schema):
-    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)] | None = None
+class AtualizarPerfil(Entrada):
+    nome: str | None = Field(default=None, min_length=2, max_length=150)
     email: EmailStr | None = None
-    telefone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    telefone: str | None = Field(default=None, max_length=40)
 
-    @model_validator(mode='after')
-    def validar_campos(self):
-        if not self.model_fields_set or any(getattr(self, k) is None for k in self.model_fields_set):
-            raise ValueError('Informe ao menos um campo não nulo.')
-        return self
+
+class Cadastro(Entrada):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    nome: str = Field(min_length=2, max_length=150)
+    email: EmailStr
+    cpf: str = Field(min_length=11, max_length=18)
+    senha: str = Field(min_length=8, max_length=128)
+
+
+class Entrar(Entrada):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    email: EmailStr
+    senha: str = Field(min_length=1, max_length=128)
+
+
+class Renovar(Entrada):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    token_atualizacao: str = Field(min_length=20, max_length=4096)
+
+
+class UsuarioResposta(BaseModel):
+    id: UUID
+    nome: str
+    email: EmailStr
+    cpf: str
+    papel: str
+    ativo: bool
+    criado_em: datetime
+
+
+class Tokens(BaseModel):
+    token_acesso: str
+    token_atualizacao: str
+    tipo_token: str
+    expira_em: int
+    atualizacao_expira_em: int
+    usuario: UsuarioResposta
+
+
+class Mensagem(BaseModel):
+    mensagem: str
+
+
+class ResumoReserva(BaseModel):
+    """Dados mínimos para a tabela de reservas confirmadas."""
+    codigo_reserva: str
+    destino: Destino
+    viagem: Viagem
+    valor_a_pagar: Dinheiro
