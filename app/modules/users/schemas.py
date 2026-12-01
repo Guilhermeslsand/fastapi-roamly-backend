@@ -41,6 +41,7 @@ class UserProfileUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=150)
     email: EmailStr | None = None
     cpf: str | None = Field(default=None, min_length=11, max_length=18)
+    phone: str | None = Field(default=None, max_length=40)
 
     @field_validator("name")
     @classmethod
@@ -84,6 +85,7 @@ class UserProfileResponse(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    phone: str = ""
 
 
 class AdminCustomerListItem(BaseModel):

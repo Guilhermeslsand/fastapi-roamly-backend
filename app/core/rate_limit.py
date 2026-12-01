@@ -32,11 +32,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _rule(path: str) -> tuple[str, int]:
-        if path.endswith("/auth/login"):
+        if path.endswith(("/auth/login", "/autenticacao/entrar")):
             return "login", settings.rate_limit_login_per_minute
-        if path.endswith("/auth/register"):
+        if path.endswith(("/auth/register", "/autenticacao/cadastro")):
             return "register", settings.rate_limit_register_per_minute
-        if path.endswith("/auth/refresh"):
+        if path.endswith(("/auth/refresh", "/autenticacao/renovar")):
             return "refresh", settings.rate_limit_refresh_per_minute
         return "general", settings.rate_limit_general_per_minute
 

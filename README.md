@@ -1,3 +1,5 @@
+> **Integração com o React adaptado:** veja [docs/integracao-frontend.md](docs/integracao-frontend.md) para execução, rotas em português, arquitetura e limites da demonstração.
+
 # Travel API — Etapas 1 a 5
 
 Base inicial de uma API de viagens com FastAPI, PostgreSQL, SQLAlchemy síncrono, Alembic e Redis.
