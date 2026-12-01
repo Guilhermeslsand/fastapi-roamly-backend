@@ -8,7 +8,10 @@ from app.modules.packages.models import TravelPackageModel
 from app.modules.purchases.models import PaymentModel, PurchaseModel
 from app.modules.users.models import UserModel
 
+from app.modules.planejamento.models import PlanejamentoModel
+
 __all__ = [
+    "PlanejamentoModel",
     "UserModel",
     "DestinationModel",
     "TravelPackageModel",

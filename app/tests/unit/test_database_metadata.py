@@ -13,6 +13,7 @@ def test_all_domain_models_are_registered() -> None:
         "travel_packages",
         "purchases",
         "payments",
+        "planejamentos",
     }
 
 

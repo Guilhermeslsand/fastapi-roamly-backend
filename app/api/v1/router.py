@@ -13,6 +13,9 @@ from app.modules.users.router import profile_router as users_profile_router
 from app.modules.users.router import router as admin_users_router
 from app.api.v1.endpoints.health import router as health_router
 
+from app.modules.planejamento.router import router as planejamento_router
+from app.modules.planejamento.auth_router import router as autenticacao_router
+
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
@@ -26,3 +29,6 @@ api_router.include_router(purchases_router)
 api_router.include_router(admin_customer_purchases_router)
 api_router.include_router(calendar_router)
 api_router.include_router(dashboard_router)
+
+api_router.include_router(planejamento_router)
+api_router.include_router(autenticacao_router)

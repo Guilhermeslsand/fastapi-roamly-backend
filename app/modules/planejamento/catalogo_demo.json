@@ -1,0 +1,249 @@
+{
+  "destinos": [
+    {
+      "id": "nepal",
+      "cidade": "Kathmandu",
+      "pais": "Nepal",
+      "aeroporto": "KTM",
+      "imagem": "Nepal.PNG",
+      "preco": 5200,
+      "descricao": "Trekking, montanhas e imersão cultural no Himalaia.",
+      "estilo": "neve",
+      "compatibilidade": 98
+    },
+    {
+      "id": "bariloche",
+      "cidade": "Bariloche",
+      "pais": "Argentina",
+      "aeroporto": "BRC",
+      "imagem": "Barioche2.PNG",
+      "preco": 3400,
+      "descricao": "Estações de esqui, chocolates e lagos.",
+      "estilo": "neve",
+      "compatibilidade": 92
+    },
+    {
+      "id": "innsbruck",
+      "cidade": "Innsbruck",
+      "pais": "Áustria",
+      "aeroporto": "INN",
+      "imagem": "Austria.PNG",
+      "preco": 6800,
+      "descricao": "Arquitetura imperial e pistas de neve nos Alpes.",
+      "estilo": "neve",
+      "compatibilidade": 87
+    },
+    {
+      "id": "rio",
+      "cidade": "Rio de Janeiro",
+      "pais": "Brasil",
+      "aeroporto": "GIG",
+      "imagem": "Rio.PNG",
+      "preco": 1500,
+      "descricao": "Praias paradisíacas e vida cultural.",
+      "estilo": "praia",
+      "compatibilidade": 98
+    },
+    {
+      "id": "san-andres",
+      "cidade": "San Andrés",
+      "pais": "Colômbia",
+      "aeroporto": "ADZ",
+      "imagem": "Colombia.PNG",
+      "preco": 8400,
+      "descricao": "Águas cristalinas e praias caribenhas.",
+      "estilo": "praia",
+      "compatibilidade": 92
+    },
+    {
+      "id": "phuket",
+      "cidade": "Phuket",
+      "pais": "Tailândia",
+      "aeroporto": "HKT",
+      "imagem": "Phuket.PNG",
+      "preco": 6800,
+      "descricao": "Descanso e aventura no paraíso tailandês.",
+      "estilo": "praia",
+      "compatibilidade": 87
+    },
+    {
+      "id": "machu-picchu",
+      "cidade": "Machu Picchu",
+      "pais": "Peru",
+      "aeroporto": "CUZ",
+      "imagem": "Peru.PNG",
+      "preco": 3900,
+      "descricao": "Trilhas históricas e cultura inca.",
+      "estilo": "aventura",
+      "compatibilidade": 98
+    },
+    {
+      "id": "bonito",
+      "cidade": "Bonito",
+      "pais": "Brasil",
+      "aeroporto": "BYO",
+      "imagem": "Bonito.PNG",
+      "preco": 4000,
+      "descricao": "Rapel, mergulho e trilhas na natureza.",
+      "estilo": "aventura",
+      "compatibilidade": 92
+    },
+    {
+      "id": "cairns",
+      "cidade": "Cairns",
+      "pais": "Austrália",
+      "aeroporto": "CNS",
+      "imagem": "Australia.PNG",
+      "preco": 14000,
+      "descricao": "Mergulho na Grande Barreira de Corais.",
+      "estilo": "aventura",
+      "compatibilidade": 87
+    },
+    {
+      "id": "kuala",
+      "cidade": "Kuala Lumpur",
+      "pais": "Malásia",
+      "aeroporto": "KUL",
+      "imagem": "Kuala.PNG",
+      "preco": 7900,
+      "descricao": "Cultura, gastronomia e arquitetura moderna.",
+      "estilo": "urbano",
+      "compatibilidade": 98
+    },
+    {
+      "id": "hong-kong",
+      "cidade": "Hong Kong",
+      "pais": "China",
+      "aeroporto": "HKG",
+      "imagem": "Hong kong.PNG",
+      "preco": 10000,
+      "descricao": "Energia urbana e cultura rica.",
+      "estilo": "urbano",
+      "compatibilidade": 92
+    },
+    {
+      "id": "paris",
+      "cidade": "Paris",
+      "pais": "França",
+      "aeroporto": "CDG",
+      "imagem": "Paris2.PNG",
+      "preco": 18800,
+      "descricao": "Arte, arquitetura e cultura na cidade da luz.",
+      "estilo": "urbano",
+      "compatibilidade": 87
+    }
+  ],
+  "voos": [
+    {
+      "id": "qatar",
+      "companhia_aerea": "Qatar Airways",
+      "codigo": "QA",
+      "conexao": "Doha (2h de espera)",
+      "duracao": "18h 45m",
+      "partida": "14:30",
+      "chegada": "19:15 (+1d)",
+      "preco": 5200,
+      "bagagens": 2,
+      "avaliacao": 4.9
+    },
+    {
+      "id": "emirates",
+      "companhia_aerea": "Emirates",
+      "codigo": "AE",
+      "conexao": "Dubai (3h 30m de espera)",
+      "duracao": "20h 15m",
+      "partida": "01:25",
+      "chegada": "08:40 (+1d)",
+      "preco": 4950,
+      "bagagens": 2,
+      "avaliacao": 4.8
+    },
+    {
+      "id": "turkish",
+      "companhia_aerea": "Turkish Airlines",
+      "codigo": "TR",
+      "conexao": "Istambul (5h de espera)",
+      "duracao": "22h 35m",
+      "partida": "22:40",
+      "chegada": "06:15 (+1d)",
+      "preco": 4600,
+      "bagagens": 1,
+      "avaliacao": 4.5
+    }
+  ],
+  "hoteis": [
+    {
+      "id": "himalayan",
+      "nome": "Himalayan Boutique Hotel",
+      "avaliacao": 4.9,
+      "valor_diaria": 280
+    },
+    {
+      "id": "eco",
+      "nome": "Kathmandu Eco Resort",
+      "avaliacao": 4.7,
+      "valor_diaria": 190
+    },
+    {
+      "id": "yak",
+      "nome": "Yak & Yeti Heritage Resort",
+      "avaliacao": 5,
+      "valor_diaria": 450
+    }
+  ],
+  "passeios": [
+    {
+      "id": "everest",
+      "titulo": "Trekking ao Acampamento Base do Everest (voo de helicóptero)",
+      "duracao": "1 dia inteiro",
+      "descricao": "Sobrevoo dos picos e café da manhã nas montanhas.",
+      "preco": 1450
+    },
+    {
+      "id": "durbar",
+      "titulo": "Tour Cultural Templos de Kathmandu & Durbar Square",
+      "duracao": "6 horas",
+      "descricao": "Guia local, entradas e transporte privado.",
+      "preco": 220
+    },
+    {
+      "id": "chitwan",
+      "titulo": "Safari no Parque Nacional de Chitwan",
+      "duracao": "2 dias / 1 noite",
+      "descricao": "Aventura na selva com hospedagem eco-lodge.",
+      "preco": 580
+    }
+  ],
+  "lista_bagagem": [
+    {
+      "id": "0",
+      "descricao": "Passaporte e documentos",
+      "concluido": false
+    },
+    {
+      "id": "1",
+      "descricao": "Passagens e vouchers",
+      "concluido": false
+    },
+    {
+      "id": "2",
+      "descricao": "Roupas adequadas ao clima",
+      "concluido": false
+    },
+    {
+      "id": "3",
+      "descricao": "Carregador e adaptador",
+      "concluido": false
+    },
+    {
+      "id": "4",
+      "descricao": "Itens de higiene",
+      "concluido": false
+    },
+    {
+      "id": "5",
+      "descricao": "Medicamentos pessoais",
+      "concluido": false
+    }
+  ]
+}
