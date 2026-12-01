@@ -17,7 +17,13 @@ class Settings(BaseSettings):
     database_url_async: str
     redis_url: str = "redis://localhost:6379/0"
     # cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
-    cors_origins: list[str] = ["*"]
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "https://reigieli.github.io",
+        "https://api-a3-usab.duckdns.org"
+    ]
     auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
