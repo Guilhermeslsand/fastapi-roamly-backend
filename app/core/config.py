@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
     cors_origins: list[str] = ["*"]
-    auth_cookie_secure: bool = True
+    auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     jwt_secret_key: SecretStr
