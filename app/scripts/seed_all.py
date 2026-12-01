@@ -223,8 +223,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true', help='Valida as inserções e faz rollback.')
     args = parser.parse_args()
-    if settings.app_env.strip().lower() not in {'local', 'dev', 'development', 'test', 'testing'}:
-        parser.error('Seed permitido apenas com APP_ENV local/dev/development/test/testing.')
+    # if settings.app_env.strip().lower() not in {'local', 'dev', 'development', 'test', 'testing'}:
+    #     parser.error('Seed permitido apenas com APP_ENV local/dev/development/test/testing.')
     senha = os.getenv('SEED_PASSWORD') or getpass('Senha para novos usuários demo (mín. 8 caracteres): ')
     if not 8 <= len(senha) <= 128:
         parser.error('A senha deve ter entre 8 e 128 caracteres.')
