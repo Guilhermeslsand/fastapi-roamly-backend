@@ -142,22 +142,22 @@ def consultar_reserva_especifica(codigo: str, service: PlanejamentoService = Dep
     return service.obter_reserva(codigo)
 
 
-@router.get('/reservas/{codigo}/financeiro', response_model=s.DadosFinanceiros)
+@router.get('/reservas/{codigo}/financeiro', response_model=s.DadosFinanceirosReserva)
 def financeiro_reserva(codigo: str, service: PlanejamentoService = Depends(get_planejamento_service)):
     return service.financeiro(codigo=codigo)
 
 
-@router.patch('/reservas/{codigo}/financeiro/orcamento', response_model=s.DadosFinanceiros)
+@router.patch('/reservas/{codigo}/financeiro/orcamento', response_model=s.DadosFinanceirosReserva)
 def orcamento_reserva(codigo: str, dados: s.AtualizarOrcamento, service: PlanejamentoService = Depends(get_planejamento_service)):
     return service.atualizar_orcamento(dados, codigo=codigo)
 
 
-@router.post('/reservas/{codigo}/financeiro/despesas', response_model=s.DadosFinanceiros)
+@router.post('/reservas/{codigo}/financeiro/despesas', response_model=s.DadosFinanceirosReserva)
 def despesa_reserva(codigo: str, dados: s.AdicionarDespesa, service: PlanejamentoService = Depends(get_planejamento_service)):
     return service.adicionar_despesa(dados, codigo=codigo)
 
 
-@router.delete('/reservas/{codigo}/financeiro/despesas/{despesa_id}', response_model=s.DadosFinanceiros)
+@router.delete('/reservas/{codigo}/financeiro/despesas/{despesa_id}', response_model=s.DadosFinanceirosReserva)
 def remover_despesa_reserva(codigo: str, despesa_id: str, service: PlanejamentoService = Depends(get_planejamento_service)):
     return service.remover_despesa(despesa_id, codigo=codigo)
 

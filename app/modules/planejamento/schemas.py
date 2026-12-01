@@ -214,6 +214,11 @@ class DadosFinanceiros(BaseModel):
     despesas: list[Despesa] = Field(default_factory=list)
 
 
+class DadosFinanceirosReserva(DadosFinanceiros):
+    """Inclui o valor confirmado do pacote, sem depender de outra consulta."""
+    valor_pacote: Dinheiro = Field(ge=0)
+
+
 class AdicionarItem(Entrada):
     descricao: str = Field(min_length=1, max_length=200)
 
@@ -249,11 +254,6 @@ class Entrar(Entrada):
     senha: str = Field(min_length=1, max_length=128)
 
 
-class Renovar(Entrada):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
-    token_atualizacao: str = Field(min_length=20, max_length=4096)
-
-
 class UsuarioResposta(BaseModel):
     id: UUID
     nome: str
@@ -265,8 +265,8 @@ class UsuarioResposta(BaseModel):
 
 
 class Tokens(BaseModel):
+    """Resposta do navegador: o refresh fica exclusivamente no cookie HttpOnly."""
     token_acesso: str
-    token_atualizacao: str
     tipo_token: str
     expira_em: int
     atualizacao_expira_em: int

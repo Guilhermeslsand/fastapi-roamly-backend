@@ -271,13 +271,24 @@ class PlanejamentoService:
             return resultado
         return self._executar(executar)
 
+    @staticmethod
+    def _dados_financeiros(estado: dict) -> s.DadosFinanceiros:
+        """Combina o financeiro editável com o preço congelado na confirmação."""
+        financeiro = estado['financeiro']
+        snapshot = estado.get('snapshot')
+        if snapshot is not None:
+            return s.DadosFinanceirosReserva.model_validate({
+                **financeiro, 'valor_pacote': snapshot['valor_a_pagar'],
+            })
+        return s.DadosFinanceiros.model_validate(financeiro)
+
     def financeiro(self, codigo: str | None = None):
-        return self._gerenciar(codigo, lambda e: s.DadosFinanceiros.model_validate(e['financeiro']))
+        return self._gerenciar(codigo, self._dados_financeiros)
 
     def atualizar_orcamento(self, dados: s.AtualizarOrcamento, codigo: str | None = None):
         def alterar(e):
             e['financeiro']['orcamento'] = float(moeda(dados.orcamento))
-            return s.DadosFinanceiros.model_validate(e['financeiro'])
+            return self._dados_financeiros(e)
         return self._gerenciar(codigo, alterar)
 
     def adicionar_despesa(self, dados: s.AdicionarDespesa, codigo: str | None = None):
@@ -286,7 +297,7 @@ class PlanejamentoService:
             if valor <= 0:
                 raise HTTPException(422, 'Valor deve ser de pelo menos um centavo.')
             e['financeiro']['despesas'].append(s.Despesa(id=str(uuid4()), descricao=dados.descricao, valor=float(valor)).model_dump())
-            return s.DadosFinanceiros.model_validate(e['financeiro'])
+            return self._dados_financeiros(e)
         return self._gerenciar(codigo, alterar)
 
     def remover_despesa(self, identificador, codigo: str | None = None):
@@ -295,7 +306,7 @@ class PlanejamentoService:
             if not any(d['id'] == identificador for d in despesas):
                 raise HTTPException(404, 'Despesa não encontrada.')
             e['financeiro']['despesas'] = [d for d in despesas if d['id'] != identificador]
-            return s.DadosFinanceiros.model_validate(e['financeiro'])
+            return self._dados_financeiros(e)
         return self._gerenciar(codigo, alterar)
 
     def bagagem(self, codigo: str | None = None):

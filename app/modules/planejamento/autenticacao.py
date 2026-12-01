@@ -1,5 +1,10 @@
 """Aliases em português: delegam toda a segurança aos serviços existentes."""
-from fastapi import APIRouter, Depends, HTTPException, Request
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from app.core.config import settings
+from app.core.security import TokenType, TokenValidationError, decode_token
 from pydantic import ValidationError
 from app.api.dependencies.authentication import get_current_user
 from app.modules.auth.dependencies import get_auth_service
@@ -21,34 +26,95 @@ def usuario_resposta(usuario) -> s.UsuarioResposta:
         papel=u.role.value, ativo=u.is_active, criado_em=u.created_at)
 
 
-def tokens_resposta(dados: dict) -> s.Tokens:
-    return s.Tokens(token_acesso=dados['access_token'], token_atualizacao=dados['refresh_token'],
+# Cookie host-only, limitado aos endpoints de autenticação. Sem Max-Age: sessão do navegador.
+COOKIE_SESSAO = 'roamly_refresh_token'
+
+
+def caminho_cookie() -> str:
+    return f"{settings.api_v1_prefix.rstrip('/')}/autenticacao"
+
+
+def validar_origem(request: Request) -> None:
+    """Bloqueia CSRF (inclusive login CSRF) em operações baseadas em cookie.
+
+    CORS sozinho não impede que um site externo envie uma requisição.
+    Clientes de navegador devem enviar Origin explicitamente autorizado.
+    """
+    origem = request.headers.get('origin')
+    if not origem or origem == 'null' or origem == '*' or origem not in settings.cors_origins:
+        raise HTTPException(403, 'Origem não autorizada para autenticação. Verifique CORS_ORIGINS.')
+
+
+def definir_cookie(response: Response, refresh: str) -> None:
+    response.set_cookie(key=COOKIE_SESSAO, value=refresh, httponly=True,
+        secure=settings.auth_cookie_secure, samesite=settings.auth_cookie_samesite,
+        path=caminho_cookie())
+    response.headers['Cache-Control'] = 'no-store'
+
+
+def excluir_cookie(response: Response) -> None:
+    response.delete_cookie(key=COOKIE_SESSAO, path=caminho_cookie(), httponly=True,
+        secure=settings.auth_cookie_secure, samesite=settings.auth_cookie_samesite)
+    response.headers['Cache-Control'] = 'no-store'
+
+
+def tokens_resposta(dados: dict, response: Response) -> s.Tokens:
+    resultado = s.Tokens(token_acesso=dados['access_token'],
         tipo_token=dados['token_type'], expira_em=dados['expires_in'],
         atualizacao_expira_em=dados['refresh_expires_in'], usuario=usuario_resposta(dados['user']))
+    definir_cookie(response, dados['refresh_token'])
+    return resultado
 
 
-@auth_router.post('/cadastro', response_model=s.Tokens, status_code=201)
-def cadastrar(dados: s.Cadastro, service: AuthService = Depends(get_auth_service)):
+@auth_router.post('/cadastro', response_model=s.Tokens, status_code=201, dependencies=[Depends(validar_origem)])
+def cadastrar(dados: s.Cadastro, response: Response, service: AuthService = Depends(get_auth_service)):
     try:
         cadastro = RegisterRequest(name=dados.nome, email=dados.email, cpf=dados.cpf, password=dados.senha)
     except ValidationError as exc:
         raise HTTPException(422, 'Dados de cadastro inválidos. Confira nome, e-mail e CPF.') from exc
-    return tokens_resposta(service.register(cadastro))
+    return tokens_resposta(service.register(cadastro), response)
 
 
-@auth_router.post('/entrar', response_model=s.Tokens)
-def entrar(dados: s.Entrar, service: AuthService = Depends(get_auth_service)):
-    return tokens_resposta(service.login(LoginRequest(email=dados.email, password=dados.senha)))
+@auth_router.post('/entrar', response_model=s.Tokens, dependencies=[Depends(validar_origem)])
+def entrar(dados: s.Entrar, response: Response, service: AuthService = Depends(get_auth_service)):
+    return tokens_resposta(service.login(LoginRequest(email=dados.email, password=dados.senha)), response)
 
 
-@auth_router.post('/renovar', response_model=s.Tokens)
-def renovar(dados: s.Renovar, service: AuthService = Depends(get_auth_service)):
-    return tokens_resposta(service.refresh(dados.token_atualizacao))
+@auth_router.post('/renovar', response_model=s.Tokens, dependencies=[Depends(validar_origem)])
+def renovar(request: Request, response: Response, service: AuthService = Depends(get_auth_service)):
+    """Restaura a sessão mesmo quando o JavaScript perdeu o access token (F5)."""
+    refresh = request.cookies.get(COOKIE_SESSAO)
+    if not refresh:
+        raise HTTPException(401, 'Nenhuma sessão ativa.', headers={'Cache-Control': 'no-store'})
+    try:
+        return tokens_resposta(service.refresh(refresh), response)
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise  # indisponibilidade temporária não apaga a sessão
+        erro = JSONResponse(status_code=401, content={'detail': exc.detail}, headers=exc.headers)
+        excluir_cookie(erro)
+        return erro
 
 
-@auth_router.post('/sair', response_model=s.Mensagem)
-def sair(request: Request, usuario: UserModel = Depends(get_current_user), service: AuthService = Depends(get_auth_service)):
-    service.revoke_current_session(session_id=request.state.auth_session_id, user_id=usuario.id)
+@auth_router.post('/sair', response_model=s.Mensagem, dependencies=[Depends(validar_origem)])
+def sair(request: Request, response: Response, service: AuthService = Depends(get_auth_service)):
+    """Revoga a sessão pelo JWT assinado, mesmo se o access token já expirou."""
+    refresh = request.cookies.get(COOKIE_SESSAO)
+    candidatos = [(refresh, TokenType.REFRESH)] if refresh else []
+    # Se o navegador bloqueou o cookie, ainda permite revogar o access token ativo.
+    esquema, _, access = request.headers.get('authorization', '').partition(' ')
+    if esquema.lower() == 'bearer' and access:
+        candidatos.append((access, TokenType.ACCESS))
+    for token, tipo in candidatos:
+        try:
+            payload = decode_token(token, tipo)
+            session_id = UUID(str(payload['sid']))
+            user_id = UUID(str(payload['sub']))
+        except (TokenValidationError, ValueError, KeyError, TypeError):
+            continue
+        service.revoke_current_session(session_id=session_id, user_id=user_id)
+        break
+    excluir_cookie(response)
     return s.Mensagem(mensagem='Sessão encerrada com sucesso.')
 
 
