@@ -15,6 +15,7 @@ O modelo JSONB foi mantido para compatibilidade e simplicidade do MVP. Não é u
 | POST | `/reserva/nova` | DetalhesReserva (novo rascunho) |
 | GET | `/reservas` | ResumoReserva[] (código, destino, viagem, valor a pagar) |
 | GET | `/reservas/{codigo}` | DetalhesReserva (snapshot) |
+| PATCH | `/reservas/{codigo}/passageiros/{indice}` | DetalhesReserva (snapshot atualizado) |
 | GET | `/reservas/{codigo}/financeiro` | DadosFinanceiros |
 | PATCH | `/reservas/{codigo}/financeiro/orcamento` | DadosFinanceiros atualizado |
 | POST | `/reservas/{codigo}/financeiro/despesas` | DadosFinanceiros atualizado |
@@ -36,3 +37,22 @@ Migration `9b0c42d7e3f1` cria `catalogo_roamly`, com chave composta `tipo`, `des
 ## Validação
 
 Os testes específicos verificam o modelo, regras de múltiplas reservas, preservação de snapshot, isolamento de financeiro/checklist e idempotência do catálogo em SQLite. PostgreSQL e Redis reais não estavam disponíveis no ambiente de entrega, nem as dependências `psycopg` e `pwdlib`; execute o seed completo e as migrations no ambiente local configurado. A suíte legada de compras administrativas possui três falhas preexistentes de mock de UserRepository; as dependências de autenticação precisam ser instaladas para a suíte geral.
+
+## Edição de passageiros após a confirmação
+
+`PATCH /api/v1/reservas/{codigo}/passageiros/{indice}` exige autenticação Bearer e recebe o schema `Passageiro` completo. O índice começa em zero. Exemplo para o primeiro passageiro:
+
+```json
+{
+  "nome": "Pessoa Demo",
+  "passaporte": "DEMO001",
+  "data_nascimento": "1998-05-12",
+  "email": "demo@example.com"
+}
+```
+
+Retorna HTTP 200 com `DetalhesReserva`. Código inexistente ou de outro usuário e índice fora da lista retornam 404; índice negativo ou dados inválidos/documento duplicado retornam 422. Uma entrada histórica não confirmada retorna 409. A edição altera somente os dados pessoais, preservando quantidade de passageiros, valores, pagamento, financeiro, checklist e código da reserva. Se o código também corresponder à reserva atual confirmada, sincroniza seu snapshot e passageiros. Outra reserva ou rascunho permanece intacto. Não há migration nova.
+
+O frontend `frontend-oficial-passageiros-filtros.zip` já envia esse contrato pelo método `servicos.reserva.atualizarPassageiro`. Basta publicar o backend atualizado (mantendo o `.env` e banco existentes).
+
+Teste local: `python -m pytest app/tests/unit/test_passageiros_historicos.py -q`. Os nove testes de regressão usam SQLite e o repository real; não substituem testes de autenticação, bloqueio concorrente ou integração com PostgreSQL/Redis reais.

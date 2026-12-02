@@ -1,5 +1,5 @@
 """Rotas compatíveis com o frontend React, preservando a API comercial em inglês."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 from app.database.connection_sync import get_db
 from app.modules.planejamento import schemas as s
@@ -140,6 +140,16 @@ def listar_reservas(service: PlanejamentoService = Depends(get_planejamento_serv
 @router.get('/reservas/{codigo}', response_model=s.DetalhesReserva)
 def consultar_reserva_especifica(codigo: str, service: PlanejamentoService = Depends(get_planejamento_service)):
     return service.obter_reserva(codigo)
+
+
+@router.patch('/reservas/{codigo}/passageiros/{indice}', response_model=s.DetalhesReserva)
+def atualizar_passageiro_historico(
+    codigo: str,
+    dados: s.Passageiro,
+    indice: int = Path(ge=0, description='Índice do passageiro, começando em zero.'),
+    service: PlanejamentoService = Depends(get_planejamento_service),
+):
+    return service.atualizar_passageiro_historico(codigo, indice, dados)
 
 
 @router.get('/reservas/{codigo}/financeiro', response_model=s.DadosFinanceirosReserva)

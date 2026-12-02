@@ -256,6 +256,23 @@ class PlanejamentoService:
     def obter_reserva(self, codigo: str):
         return self._gerenciar(codigo, lambda r: s.DetalhesReserva.model_validate(r['snapshot']))
 
+    def atualizar_passageiro_historico(self, codigo: str, indice: int, dados: s.Passageiro):
+        """Edita os dados de um passageiro sem alterar a cotação confirmada."""
+        def alterar(reserva):
+            snapshot = reserva['snapshot']
+            if not snapshot.get('confirmada'):
+                raise HTTPException(409, 'A reserva ainda não foi confirmada.')
+            passageiros = snapshot['passageiros']
+            if not 0 <= indice < len(passageiros):
+                raise HTTPException(404, 'Passageiro não encontrado.')
+            if any(i != indice and p['passaporte'].strip().upper() == dados.passaporte.upper()
+                   for i, p in enumerate(passageiros)):
+                raise HTTPException(422, 'Documentos de passageiros duplicados.')
+            passageiros[indice] = dados.model_dump(mode='json')
+            return s.DetalhesReserva.model_validate(snapshot)
+
+        return self._gerenciar(codigo, alterar)
+
     def _gerenciar(self, codigo, operacao):
         """Consulta/altera a reserva pelo código dentro do estado do usuário autenticado."""
         def executar(e):
@@ -266,8 +283,13 @@ class PlanejamentoService:
             if reserva is None:
                 raise HTTPException(404, 'Reserva não encontrada.')
             resultado = operacao(reserva)
-            if e.get('codigo_reserva') == escolhido:
-                e.update(financeiro=deepcopy(reserva['financeiro']), bagagem=deepcopy(reserva['bagagem']))
+            if e.get('confirmada') and e.get('codigo_reserva') == escolhido:
+                # Mantém a reserva atual coerente com o registro histórico.
+                # Uma edição histórica nunca altera o rascunho de outra viagem.
+                e.update(financeiro=deepcopy(reserva['financeiro']),
+                         bagagem=deepcopy(reserva['bagagem']),
+                         snapshot=deepcopy(reserva['snapshot']),
+                         passageiros=deepcopy(reserva['snapshot']['passageiros']))
             return resultado
         return self._executar(executar)
 
